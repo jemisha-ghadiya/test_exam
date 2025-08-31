@@ -51,7 +51,7 @@ const formatPhoneNumber = (value: string): string => {
 };
 
 // API service functions
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = 'http://localhost:3001/api';
 
 const apiService = {
   async getRecords(page: number = 1, limit: number = 10): Promise<ApiResponse<Record[]>> {
@@ -151,11 +151,11 @@ const validateField = (name: string, value: string): string | undefined => {
   return undefined;
 };
 
-const validateForm = (formData: any): ValidationErrors => {
+const validateForm = (formData: Omit<Record, 'id'>): ValidationErrors => {
   const errors: ValidationErrors = {};
   
   Object.keys(formData).forEach(field => {
-    const error = validateField(field, formData[field]);
+    const error = validateField(field, formData[field as keyof Omit<Record, 'id'>]);
     if (error) {
       errors[field as keyof ValidationErrors] = error;
     }
@@ -165,7 +165,7 @@ const validateForm = (formData: any): ValidationErrors => {
 };
 
 export default function Home() {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<Omit<Record, 'id'>>({
     first_name: '',
     last_name: '',
     phone: '',
@@ -225,30 +225,30 @@ export default function Home() {
     if (name === 'phone') {
       // Format phone number as user types
       const formatted = formatPhoneNumber(value);
-      setFormData(prev => ({
+      setFormData((prev: typeof formData) => ({
         ...prev,
         [name]: formatted
       }));
     } else if (name === 'state') {
       // Reset district when state changes (cascading dropdown)
-      setFormData(prev => ({
+      setFormData((prev: typeof formData) => ({
         ...prev,
         [name]: value,
         district: ''
       }));
     } else {
-      setFormData(prev => ({
+      setFormData((prev: typeof formData) => ({
         ...prev,
         [name]: value
       }));
     }
 
     // Mark field as touched
-    setTouchedFields(prev => new Set(prev).add(name));
+    setTouchedFields((prev: Set<string>) => new Set(prev).add(name));
 
     // Clear validation error for this field
     if (validationErrors[name as keyof ValidationErrors]) {
-      setValidationErrors(prev => ({
+      setValidationErrors((prev: ValidationErrors) => ({
         ...prev,
         [name]: undefined
       }));
@@ -257,11 +257,11 @@ export default function Home() {
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setTouchedFields(prev => new Set(prev).add(name));
+    setTouchedFields((prev: Set<string>) => new Set(prev).add(name));
     
     // Validate field on blur
     const error = validateField(name, value);
-    setValidationErrors(prev => ({
+    setValidationErrors((prev: ValidationErrors) => ({
       ...prev,
       [name]: error
     }));
@@ -819,7 +819,7 @@ export default function Home() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {records.map((record) => (
+                      {records.map((record: Record) => (
                         <tr key={record.id} className="hover:bg-gray-50">
                           <td className="px-3 py-4 whitespace-nowrap">
                             <div className="flex space-x-2">
@@ -874,7 +874,7 @@ export default function Home() {
                     <span className="text-sm text-gray-700">Show</span>
                     <select 
                       value={entriesPerPage}
-                      onChange={(e) => handleEntriesPerPageChange(Number(e.target.value))}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleEntriesPerPageChange(Number(e.target.value))}
                       disabled={loading}
                       className="px-2 py-1 border border-gray-300 rounded text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
                     >
